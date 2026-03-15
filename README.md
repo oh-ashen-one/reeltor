@@ -1,47 +1,83 @@
 # reeltor
 
-Automated AI real estate listing video outreach — find a listing, generate a cinematic Veo video, email the agent.
+Automated AI real estate listing video outreach — find a listing, generate a cinematic Veo video, email the agent for free, convert responses into paid clients.
 
 ## The Problem
 
-Real estate agents pay $500–2,000 for professional listing videos. Most never get them. There's a window to show up with a free, polished video and open a conversation about paid work.
+Real estate agents pay $500–2,000 for professional listing videos. Most never get them because it's expensive, slow, and requires hiring a crew. There's a wide-open window: show up with a polished, free AI video and start a conversation about paid work.
 
 ## The Fix
 
-A daily cron that:
+A daily OpenClaw cron that:
 1. Finds an active listing on Zillow (or Bayut, Rightmove, Realtor.ca, Domain)
-2. Validates it's active, finds the agent's email
-3. Downloads 6 hero photos, crops to 16:9, submits each to Google Veo
+2. Validates it's active and finds the agent's email
+3. Downloads 6 hero photos, crops to 16:9, submits each to Google Veo 3.1 Fast
 4. Assembles a 30-second cinematic video with glassmorphic text overlay and ElevenLabs voiceover
-5. Uploads to Google Drive, emails the agent with a free download link
-6. Logs everything to a Notion pipeline tracker
+5. Uploads to Google Drive, emails the agent a free download link
+6. Logs to Notion
 
-No approval gate. Fully autonomous. One listing per day by default.
-
-## Setup
-
-See `SKILL.md` for full configuration, pipeline stages, cost guardrails, and the exact install steps.
-
-Fill in the placeholders in `SKILL.md` before your first run:
-- `YOUR_GCP_PROJECT_ID` — GCP project with Vertex AI / Veo access
-- `YOUR_GOOGLE_DRIVE_TOKEN.json` — OAuth token file for Drive uploads
-- `YOUR_AGENTMAIL_API_KEY` + `YOUR_AGENTMAIL_INBOX` — for email delivery
-- `YOUR_ELEVENLABS_API_KEY` — for Laura voiceover
-- `YOUR_NOTION_API_KEY` + `YOUR_NOTION_DATABASE_ID` — pipeline tracker
-- `YOUR_NAME`, `YOUR_COMPANY`, `YOUR_WEBSITE`, `YOUR_CALENDLY_LINK` — email identity
+No approval gate. No manual steps. One listing per day by default.
 
 ## Cost
 
-| Setting | Cost/listing | Cost/month |
+| Config | Cost/video | Cost/month |
 |---|---|---|
-| Correct (fast model, 5s clips, 1/day) | ~$4.50 | ~$135 |
-| Wrong (standard model, 8s clips, 3/run, 2×/day) | ~$230 | ~$6,900 |
+| ✅ Correct (veo-3.1-fast, 5s clips, 1/day) | **~$5.00** | ~$150 |
+| ❌ Wrong (standard model, 8s, 3/run, 2×/day) | ~$230 | ~$6,900 |
 
-**Read the Cost Guardrails section in SKILL.md before enabling the cron.** The difference between correct and wrong config is $6,700/month.
+**The difference between correct and wrong config is $6,750/month.** The Cost Guardrails section in SKILL.md explains exactly what to verify before your first run.
+
+## What You'll Need
+
+- **GCP project** with Vertex AI API enabled and Veo access
+- **Google Drive OAuth token** (for hosting videos)
+- **AgentMail account + inbox** (agentmail.to — for email delivery)
+- **ElevenLabs API key** (for voiceover)
+- **Notion database** (optional — for pipeline tracking)
+- **Your outreach identity** — name, company, website, Calendly link
+
+When you load this skill, your OpenClaw will walk you through each requirement and won't proceed until everything is confirmed. No guessing what's missing.
+
+## Setup
+
+1. Add the skill to your OpenClaw workspace
+2. Tell your OpenClaw: `"Set up the Reeltor pipeline"`
+3. It will ask for each config value, write the config file, run sanity checks on Drive/AgentMail/ElevenLabs, then enable the cron
+
+Full configuration details, pipeline stages, prompt templates, overlay code, and cost guardrails are in `SKILL.md`.
+
+## What the Email Looks Like
+
+```
+Subject: Diana, I made an AI video of your 1115 La Altura Rd listing
+
+Hi Diana,
+
+My name is Hassan from Reeltor Listings. We create high-quality AI-powered 
+cinematic videos for real estate agents.
+
+I made one for your listing at 1115 La Altura Rd, Beverly Hills — watch it 
+for free here:
+
+https://drive.google.com/file/d/[file_id]/view
+
+Post it on Instagram, send it to buyers, use it however you want. 
+No strings, no invoice, it's yours.
+...
+```
+
+Agents respond when they see their own listing transformed. Reciprocity kicks in. One reply opens the paid conversation.
+
+## Pricing Model (after they respond)
+
+- **Basic** — 16:9 landscape video: $199/listing
+- **Pro** — 16:9 + 9:16 portrait for Reels/TikTok: $399/listing
+
+One paying client at Basic covers 40 free spec videos. At Pro, covers 80.
 
 ## Schedule
 
-Daily cron at 10 AM (your timezone). One listing, one email, one video per day. Scale up only after you've verified cost and quality.
+Daily cron at 10 AM. One listing, one email, one video per day. Scale after verifying your first week's costs.
 
 ## License
 

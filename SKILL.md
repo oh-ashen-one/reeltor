@@ -1,63 +1,100 @@
 ---
 name: reeltor
-description: Build and operate an automated real estate listing video outreach pipeline. Finds active listings from Zillow (US), Bayut (UAE), Rightmove (UK), Realtor.ca (Canada), and Domain (Australia), generates cinematic AI videos using Google Veo, uploads to Google Drive, and sends cold outreach emails to listing agents via AgentMail. Runs once daily via cron. Use when building or running an automated real estate video outreach operation.
+description: Build and operate an automated real estate listing video outreach pipeline. Finds active listings from Zillow (US), Bayut (UAE), Rightmove (UK), Realtor.ca (Canada), and Domain (Australia), generates cinematic AI videos using Google Veo 3.1 Fast, uploads to Google Drive, and sends cold outreach emails to listing agents via AgentMail. Runs once daily via cron. Use when building or running an automated real estate video outreach operation.
 ---
 
 # Reeltor — AI Real Estate Listing Video Outreach
 
 Automated pipeline: find a listing → generate a cinematic Veo video → upload to Drive → email the agent.
 
-**Stack:** Google Veo (video gen) · ElevenLabs (voiceover) · AgentMail (email delivery) · Google Drive (hosting) · Notion (pipeline tracking)
+**Stack:** Google Veo 3.1 Fast (video gen) · ElevenLabs (voiceover) · AgentMail (email delivery) · Google Drive (hosting) · Notion (pipeline tracking)
+
+**Cost per video: ~$5.00** (Veo $4.50 + ElevenLabs $0.30 + tokens $0.20)
 
 ---
 
-## ✅ Confirmed Approved Output — Reference Standard
+## 🚀 First Run — Setup Check
 
-### Gold Standard Run — Hinsdale IL
-**$4,995,000 | 5bd/6ba | 15,000 sqft | Coldwell Banker Realty**
-- Veo model: `veo-2.0-generate-001` (3.x quota-exhausted; 2.0 still excellent)
+**Before doing anything else, ask the user for these values. Do not proceed until all are confirmed.**
+
+Say exactly this when the skill loads for the first time (no config files present):
+
+> "To run the Reeltor pipeline I need a few things set up. Let me walk you through it:
+>
+> **Required:**
+> 1. **GCP Project ID** — with Vertex AI API enabled and Veo access. Get it at console.cloud.google.com
+> 2. **Google Drive OAuth token** — a JSON file with access_token, refresh_token, client_id, client_secret. Run the OAuth flow at console.cloud.google.com → APIs & Services → Credentials
+> 3. **AgentMail API key + inbox address** — sign up at agentmail.to, create an inbox, grab the API key
+> 4. **ElevenLabs API key** — sign up at elevenlabs.io, get key from Profile → API Keys
+> 5. **Your outreach identity** — the name, company name, website URL, and Calendly booking link that will appear in emails to agents
+>
+> **Optional but recommended:**
+> 6. **Notion API key + database ID** — for pipeline tracking. Create an integration at notion.so/my-integrations
+>
+> Once you have these, tell me and I'll write the config file and set up the cron."
+
+Store config in `config.json` in the working directory:
+```json
+{
+  "gcp_project_id": "YOUR_GCP_PROJECT_ID",
+  "google_drive_token_path": "path/to/YOUR_GOOGLE_DRIVE_TOKEN.json",
+  "agentmail_api_key": "YOUR_AGENTMAIL_API_KEY",
+  "agentmail_inbox": "YOUR_AGENTMAIL_INBOX",
+  "elevenlabs_api_key": "YOUR_ELEVENLABS_API_KEY",
+  "notion_api_key": "YOUR_NOTION_API_KEY",
+  "notion_database_id": "YOUR_NOTION_DATABASE_ID",
+  "sender_name": "YOUR_NAME",
+  "sender_company": "YOUR_COMPANY",
+  "sender_website": "YOUR_WEBSITE",
+  "calendly_link": "YOUR_CALENDLY_LINK"
+}
+```
+
+**After config is written:** do a quick sanity check before the first cron fires:
+1. Test Drive upload with a dummy 1MB file — verify it uploads and the public link plays
+2. Test AgentMail send to your own email — verify it arrives
+3. Test ElevenLabs with a 5-word TTS call — verify audio returns
+4. Only after all 3 pass: enable the cron
+
+---
+
+## ⚠️ Cost Guardrails — READ BEFORE ENABLING CRON
+
+Veo is billed per second of video generated. One wrong config parameter = thousands of dollars.
+
+**Mandatory settings — verify these before every first run:**
+
+| Parameter | Correct | Wrong | Why |
+|---|---|---|---|
+| Veo model | `veo-3.1-fast-generate-preview` | `veo-3.1-generate-preview` (standard) | Standard costs 2.7× more, same quality |
+| durationSeconds | `5` | `8` | Clips trim to 5s anyway — 8s is 37% pure waste |
+| Runs per day | `1` | `2` | 2× cost, 2× quota burn |
+| Listings per run | `1` | `3` | 3× cost immediately |
+
+**Cost math at correct settings:** 6 clips × 5s × $0.15/s = $4.50/video = ~$135/month
+
+**Cost math if you get it wrong:** 6 × 8s × $0.40/s × 3 listings × 2 runs/day × 30 days = **$6,912/month**
+
+**GCP billing check:** After your first 3 runs, open GCP Console → Billing → check the Vertex AI line item. If it's more than $15 for 3 listings, something is wrong. Stop the cron and review model/duration settings before continuing.
+
+---
+
+## ✅ Gold Standard Output — Reference
+
+**Confirmed excellent run (Hinsdale IL, $4,995,000, 5bd/6ba, 15,000 sqft):**
+- Veo model: `veo-3.1-fast-generate-preview` ← always start here
 - Photo order: exterior → dining → living_room → kitchen → bedroom → bathroom
-- **Overlay: glassmorphic pill overlay** — canonical reference for overlay quality
+- Overlay: glassmorphic pills (see Text Overlay section)
 - Voice: Laura (`FGY2WhTYpPnrIDTdsKH5`), `eleven_v3`, 1.1x speed
-- Final encode: CRF 20 master + CRF 26 delivery copy
+- 6 × 5s clips = 30s total
+- Final: CRF 20 master + CRF 26 delivery copy for Drive
 
-**What made this run excellent:**
-- Glassmorphic pills (address top-left, price+brokerage bottom-left, agent+email bottom-right)
-- Gold agent email displayed in pill — tells recipient exactly who to follow up with
-- Times New Roman throughout — luxury feel without being stiff
-- 6 × 5s clips = 30s total — pacing lets each space breathe
-- Laura voiceover at 1.1x — confident, not breathless
-
-**Canonical parameters (confirmed across multiple runs):**
-- 6 hero photos cropped to 16:9 (1920×1080) via PIL before Veo
-- 6 clips × 5 seconds = 30 seconds total
-- Overlay: PIL-generated transparent RGBA PNG composited POST-Veo via FFmpeg `overlay=0:0`
-- Voice: Laura (`FGY2WhTYpPnrIDTdsKH5`), `eleven_v3`, stability 0.4, similarity 0.8, style 0.3, speaker_boost true, speed 1.1
-- Master: libx264, CRF 20, 1920×1080, AAC 192k
-- Delivery copy: libx264, CRF 26, 1920×1080, AAC 128k (~8-12MB) — this is what gets uploaded to Drive
-
-**This is the canonical pipeline. Follow it exactly on every run.**
-
----
-
-## ⚠️ Cost Guardrails — READ FIRST
-
-Veo is billed per second of video generated. Getting this wrong is expensive.
-
-**Before your first cron run, verify:**
-- Model: `veo-3.1-fast-generate-preview` (NOT standard — 60% cheaper, same quality at real estate scale)
-- `durationSeconds: 5` (NOT 8 — clips get trimmed to 5s anyway, billing 8s is pure waste)
-- 1 run/day, 1 listing/run until you've verified costs are acceptable
-- Check GCP billing after first 3 runs before scaling
-
-**Cost math at correct settings:**
-- 6 clips × 5s × $0.15/s = $4.50/listing
-- 1 listing/day × 30 days = ~$135/month
-
-**Cost math if you get this wrong:**
-- 6 clips × 8s × $0.40/s × 3 listings × 2 runs/day = ~$115/day = $3,450/month
-
-Get the config right before enabling the cron.
+**What made it excellent:**
+- Glassmorphic pills — address top-left, price+brokerage bottom-left, agent email bottom-right
+- Gold email address visible in pill — recipient knows exactly who the email is from
+- Times New Roman — luxury without being stiff
+- 5s per clip — spaces breathe, not rushed
+- Laura at 1.1x — confident, not breathless
 
 ---
 
@@ -66,189 +103,278 @@ Get the config right before enabling the cron.
 - **Cron:** `0 10 * * *` (your timezone)
 - **Listings per run:** 1
 - **Emails per run:** 1 confirmed delivery
-- Do not scale to 3 listings/run without verifying cost and quality first
+- Scale to 3 listings/run ONLY after: (1) verifying costs on your first week, (2) GCP billing looks correct
 
 ---
 
-## Isolated Session Execution — TOKEN-CRITICAL
+## Isolated Session Execution — MANDATORY
 
-Each listing MUST be processed in its own isolated spawn. Never run listings sequentially in one session — context bloat inflates cost 2–3× by the third listing.
+Each listing MUST run in its own isolated subagent. Never process multiple listings in one session — context from listing 1 bloats cost 2-3× for listing 2.
 
 ```
-sessions_spawn(task="run Reeltor pipeline for [listing]", mode="run", cleanup="delete", model="haiku")
+sessions_spawn(task="run Reeltor pipeline for [address]", mode="run", cleanup="delete", model="haiku")
 ```
 
-The orchestrator only handles:
-- Discovery (find 4-6 candidate URLs, validate, pick first valid one)
-- Spawning 1 isolated haiku subagent
-- Logging result
-- Posting ONE summary to your results channel when complete
+Orchestrator handles: discovery → validate → spawn 1 subagent → log result → post summary.
+Subagent handles: everything else (photos, Veo, overlay, voiceover, Drive, email, Notion).
 
 ---
 
 ## Listing Discovery
 
-**Use `web_fetch` for discovery, browser only for listing detail pages.**
+**Rule:** `web_fetch` for discovery. Browser only for listing detail pages. Never browser on Zillow search pages.
 
 ### Sources by Country
 
-**US — Zillow:**
+**US — Zillow (primary):**
 ```
 web_fetch("https://www.zillow.com/[city]-[state]/")
 web_fetch("https://www.zillow.com/[city]-[state]/luxury-homes/")
 ```
+Parse for `zillow.com/homedetails/` URLs.
 
 **UAE — Bayut REST API:**
 ```
 POST https://bayutapi.com/properties_search
-Body: {"purpose": "for-sale", "locations_ids": [2]}
+{"purpose": "for-sale", "locations_ids": [2]}
 ```
 
-**UK — Rightmove / Zoopla:**
-```
-web_fetch("https://www.rightmove.co.uk/house-prices/[location].html")
-```
+**UK:** `web_fetch("https://www.rightmove.co.uk/house-prices/[location].html")`
 
-**Canada — Realtor.ca | Australia — Domain / realestate.com.au**
+**US Fallbacks:** Realtor.com, Redfin, `web_search("[city] luxury real estate listing for sale")`
 
-**US Fallbacks:** Realtor.com, Redfin, web_search
+### Validate Before Spawning
 
-### Validation Before Spawning
+Zillow mixes active and off-market listings. Validate cheaply before spending Veo quota:
 
-Zillow mixes active and stale listings. Validate before committing Veo quota:
+1. Find 4-6 candidate URLs
+2. `web_fetch` each — must have: active price, no "Off market/Sold/Pending", brokerage name, ≥3 photos
+3. Pick first valid listing → spawn subagent
+4. If <1 valid listing found from first source → try a different city or source before giving up
 
-1. Discover 4-6 candidate URLs
-2. `web_fetch` each — must have active price, no "Off market/Sold/Pending", brokerage name visible, ≥3 photos
-3. Pick first valid listing
-4. Only THEN spawn the subagent
-
-### DataDome Rules (hard-won)
-- Zillow search pages via browser = always blocked
-- Zillow listing detail pages via browser = clean IF navigated as first destination
-- `web_fetch` on any Zillow page = bypasses DataDome
-- Fix: `about:blank` → direct Zillow homedetails URL = clean every time
+### DataDome (Zillow anti-bot) — hard-won rules
+- Browser on Zillow **search** pages = always blocked
+- Browser on Zillow **listing detail** pages = clean IF it's the first navigation in the session
+- `web_fetch` on any Zillow page = bypasses DataDome entirely
+- **Correct approach:** `about:blank` → direct `zillow.com/homedetails/[address]/[zpid]_zpid/`
+- If DataDome fires: wait 30s, retry once. If still blocked, switch to `web_fetch` or a different source.
 
 ---
 
 ## Pipeline Stages — Exact Order
 
-**EMAIL IS A HARD PREREQUISITE GATE. No email = no video. No exceptions.**
+**EMAIL IS A HARD PREREQUISITE GATE. No email found = no video generated. This is non-negotiable — Veo costs money. Never spend it on a listing you can't deliver to.**
 
-1. Discover listing via `web_fetch`
-2. Navigate browser (blank reset first) → listing detail → extract agent name, brokerage, price, beds, sqft
-3. **Find agent email BEFORE touching Veo or photos:**
-   - Check `state/brokerage-email-patterns.json` for known patterns (cheapest — free)
-   - Scan listing page DOM for email address (free)
-   - Google `[agent name] [brokerage] email` (1 web_search)
-   - Navigate brokerage agent directory (1 web_fetch)
-   - If no email after full chain → skip, log to `state/skipped_listings.json`, pull next listing
-4. Only after email confirmed → download 6 hero photos
-5. Crop each photo to 16:9 (1920×1080) with PIL
-6. Submit all 6 to Veo (cascade: 3.1-fast → 3.0 → 3.0-fast → 2.0 → halt)
-7. Normalize each clip: 1920×1080, trim to 5s
-8. Generate overlay PNG with PIL, composite via FFmpeg `overlay` filter
-9. Generate ElevenLabs Laura voiceover
-10. Concat 6 clips + voiceover → 30s master (CRF 20) → delivery copy (CRF 26)
-11. Upload delivery copy to Google Drive, make public
-12. Send outreach email via AgentMail
-13. Log to Notion pipeline tracker
-14. Post confirmation to your results channel
+### Stage 1: Find the listing
+`web_fetch` → extract address, price, beds/baths, sqft, brokerage name.
+
+### Stage 2: Find the agent's email (cheapest method first)
+1. **Check `state/brokerage-email-patterns.json`** — known patterns (free). Examples: Sotheby's → `firstname.lastname@sothebysrealty.com`
+2. **Scan listing page DOM** — many regional brokers post email directly in the listing
+3. **`web_search("[agent name] [brokerage] email")`** — ContactOut/RocketReach snippets often show full emails
+4. **`web_fetch` brokerage agent directory** — find their profile page
+5. **If no email after all 4 steps** → log to `state/skipped_listings.json` with reason `email_not_found`, pick next listing
+
+**Check domain against `state/blocked_agents.json` BEFORE email lookup.** If the domain is blocklisted (known bounce), skip immediately — don't waste any lookup calls.
+
+### Stage 3: Download 6 hero photos
+Only after email is confirmed. See Photo Selection section.
+
+### Stage 4: Generate Veo clips
+See Veo Generation section. 6 clips, `veo-3.1-fast-generate-preview`, 5s each.
+
+### Stage 5: Normalize clips
+```bash
+ffmpeg -i clip.mp4 -vf "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1" -t 5 clip_normalized.mp4
+```
+**Verify each clip before proceeding:**
+- Duration: `ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 clip_normalized.mp4` → must be 5.0±0.1s
+- Motion: `ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of default=noprint_wrappers=1 clip.mp4` → must be ≥60 frames (24fps × 5s). If <60, Veo returned a near-static output — regenerate.
+- Resolution: `ffprobe` must show `1920x1080`. Re-encode if not.
+
+**Never concat a clip that fails any check.**
+
+### Stage 6: Generate ElevenLabs voiceover
+**Generate voiceover BEFORE writing the concat command.** Check the audio duration. Write the video to match.
+- Write a script where each line describes the clip on screen at that moment (exterior → view → living_room, etc.)
+- Line 1 narrates clip 1. Line 2 narrates clip 2. Never describe a room you're not showing.
+- The video ends when the voiceover ends. The voiceover ends at a complete sentence. Never hard-cut audio.
+
+### Stage 7: Build overlay PNG
+See Text Overlay section. One PNG per listing, reused for all 6 clips. Generated with PIL — never pre-Veo.
+
+### Stage 8: Composite and concat
+```bash
+# Composite overlay on each clip
+ffmpeg -i clip_normalized.mp4 -i overlay.png -filter_complex "[0:v][1:v]overlay=0:0" -c:v libx264 -preset fast -crf 20 clip_overlaid.mp4
+
+# Concat all 6
+ffmpeg -f concat -safe 0 -i clips.txt -c copy concat_raw.mp4
+
+# Mix voiceover
+ffmpeg -i concat_raw.mp4 -i voiceover.mp3 -c:v copy -c:a aac -b:a 192k -shortest master.mp4
+
+# Delivery copy for Drive (~8-12MB)
+ffmpeg -i master.mp4 -c:v libx264 -preset fast -crf 26 -c:a aac -b:a 128k delivery.mp4
+```
+
+### Stage 9: Upload to Google Drive
+See Drive Upload section. Upload delivery copy (not master). Make public. Get shareable link.
+
+**Drive failure protocol — NON-NEGOTIABLE:**
+If Drive upload fails for ANY reason: STOP. Do not send any emails. Tag the user with the error. Do not use alternative hosting (Pinata, S3, Netlify, anything). Fix auth and resume.
+
+### Stage 10: Send email via AgentMail
+See Email Template section. Verify all mandatory lines are present before sending.
+
+### Stage 11: Log to Notion + post confirmation
+Log to pipeline tracker. Post one-line summary to your results channel.
 
 ---
 
-## Domain Deliverability (from real send data)
+## Domain Deliverability (from real production data — 39+ sends)
 
-**✅ HIGH DELIVERABILITY:**
+**✅ HIGH DELIVERABILITY — target these:**
 - `@compass.com` — best target, modern brokerage, no filtering
 - `@sothebysrealty.com` — premium, accepts mail
 - `@exprealty.com` — tech-forward, no filtering
 - `@serhant.com` — modern boutique
 - Personal Gmail/Outlook — always delivered
-- Independent/boutique brokerage domains
+- Independent/boutique domains (single-agent sites)
 
-**❌ CONFIRMED BOUNCE — skip these domains:**
-- `elliman.com` (Douglas Elliman) — enterprise filtering
-- `atproperties.com` (@properties) — enterprise filtering
+**❌ CONFIRMED BOUNCE — skip these domains entirely:**
+- `elliman.com` (Douglas Elliman)
+- `atproperties.com` (@properties)
 - `cbrealty.com`, `cbnorcal.com` (Coldwell Banker variants)
-- `coloradohomes.com`, `savills.com`
+- `coloradohomes.com`, `helmweaverhelm.com`, `savills.com`
 
-Bias listing selection toward Compass, Sotheby's, eXp, Serhant, and independents.
+**During discovery:** bias toward Compass, Sotheby's, eXp, Serhant, and independent agents. If you can see the brokerage name in the search results, check the domain against your blocklist before even loading the listing.
 
 ---
 
 ## Photo Selection — Diversity Required
 
-**Goal:** 6 hero photos covering distinct spaces. Never 6 shots of the same thing.
+**Goal:** 6 hero photos, 6 distinct spaces. Never 2 shots of the same room.
 
-**Priority order:** exterior → view → living_room → kitchen → bedroom → pool_or_spa (or dining)
+**Priority order:** exterior → view → living_room → kitchen → bedroom → pool_or_spa (substitute dining if no pool)
 
-**Zone-based download (token-optimized):**
+**Zone-based download — do NOT download all 40 photos:**
 
-| Zone | Position range | Target categories |
+| Zone | Photo positions | Target |
 |---|---|---|
-| A | 0 | `exterior` (always position 0) |
-| B | 1–4 | `view` (check alt text) |
+| A | 0 | `exterior` — always position 0, no image() needed |
+| B | 1–4 | `view` — check alt text first |
 | C | 5–14 | `living_room`, `dining` |
 | D | 14–22 | `kitchen`, `bedroom` |
 | E | 22–35 | `bathroom`, `pool_or_spa` |
 
-Run `image()` in batches of 4 per zone. Max 15 image() calls per listing.
+Download 4 photos per zone, run `image()` on all 4 in one batch call. Max 15 image() calls per listing.
 
-**Pre-process to 16:9 before Veo:**
-```python
-img = Image.open(photo)
-w, h = img.size
-target_ratio = 16/9
-if (w/h) < target_ratio:
-    new_h = int(w / target_ratio)
-    top = (h - new_h) // 2
-    img = img.crop((0, top, w, top + new_h))
-else:
-    new_w = int(h * target_ratio)
-    left = (w - new_w) // 2
-    img = img.crop((left, 0, left + new_w, h))
-img = img.resize((1920, 1080), Image.LANCZOS).save('photo_16x9.jpg', quality=90)
+**Zillow photo URL format:**
 ```
+https://photos.zillowstatic.com/fp/{hash}-uncropped_scaled_within_1920_1080.jpg
+```
+Always include `Referer: https://www.zillow.com/` header — without it you get 403.
+
+**Extract hashes from DOM:**
+```js
+[...new Set(Array.from(document.querySelectorAll('img[src*="zillowstatic"][src*="fp/"]'))
+  .map(i=>{const m=i.src.match(/fp\/([a-f0-9]{32})-/);return m?m[1]:null})
+  .filter(Boolean))]
+```
+
+**Pre-process to 16:9 before Veo — MANDATORY:**
+```python
+from PIL import Image
+
+def crop_to_16x9(photo_path, out_path):
+    img = Image.open(photo_path)
+    w, h = img.size
+    target_ratio = 16/9
+    if (w/h) < target_ratio:
+        new_h = int(w / target_ratio)
+        top = (h - new_h) // 2
+        img = img.crop((0, top, w, top + new_h))
+    else:
+        new_w = int(h * target_ratio)
+        left = (w - new_w) // 2
+        img = img.crop((left, 0, left + new_w, h))
+    img = img.resize((1920, 1080), Image.LANCZOS).save(out_path, quality=90)
+```
+Skipping this causes Veo to pillarbox (black bars on sides). Always crop first.
 
 ---
 
 ## Veo Generation
 
-**Cascade (cheapest first):**
-1. `veo-3.1-fast-generate-preview` — $0.15/s (start here)
-2. `veo-3.0-generate-001` — if 429
-3. `veo-3.0-fast-generate-001` — if 429
-4. `veo-2.0-generate-001` — if 429
-5. HALT if all exhausted — alert, wait for midnight PT quota reset
+**Always start with `veo-3.1-fast-generate-preview`.** This is the correct model — same quality as standard at real estate scale, 60% cheaper.
 
-**Parameters:** `aspectRatio: "16:9"`, `durationSeconds: 5`, `sampleCount: 1`
+**Cascade (only fall through on 429 quota errors):**
+1. `veo-3.1-fast-generate-preview` — $0.15/s ← **START HERE**
+2. `veo-3.0-generate-001` — $0.35/s
+3. `veo-3.0-fast-generate-001` — $0.15/s
+4. `veo-2.0-generate-001` — $0.10/s
+5. **HALT** if all exhausted — alert user, wait for midnight PT quota reset. Do NOT fall back to Ken Burns or static photos.
+
+**Parameters:**
+```json
+{
+  "model": "veo-3.1-fast-generate-preview",
+  "aspectRatio": "16:9",
+  "durationSeconds": 5,
+  "sampleCount": 1
+}
+```
 
 **Prompt templates by category:**
-- `exterior`: "Cinematic aerial drone shot pulling back from the [style] estate, golden hour lighting, ultra HD"
-- `living_room`: "Cinematic slow dolly-in through the grand living room, warm interior lighting, ultra HD"
-- `kitchen`: "Cinematic slow pan across the chef's kitchen, luxury finishes, soft natural light, ultra HD"
-- `bedroom`: "Cinematic slow reveal of the master suite, elegant lighting, ultra HD"
-- `pool_or_spa`: "Cinematic slow glide over the infinity pool, reflections, golden hour, ultra HD"
-- `view`: "Cinematic aerial sweep of the mountain/water/landscape view, ultra HD"
+- `exterior`: `"Cinematic aerial drone shot pulling back from the [style] estate, revealing the full grounds, golden hour lighting, ultra HD"`
+- `living_room`: `"Cinematic slow dolly-in through the grand living room, warm interior lighting, ultra HD"`
+- `kitchen`: `"Cinematic slow pan across the chef's kitchen, luxury finishes, soft natural light, ultra HD"`
+- `bedroom`: `"Cinematic slow reveal of the master suite, elegant lighting, ultra HD"`
+- `bathroom`: `"Cinematic close-up pan of the spa bathroom, natural stone, steam, ultra HD"`
+- `pool_or_spa`: `"Cinematic slow glide over the infinity pool, water reflections, golden hour, ultra HD"`
+- `view`: `"Cinematic aerial sweep of the panoramic mountain/water/landscape view, ultra HD"`
+- `dining`: `"Cinematic slow pan of the formal dining room, warm candlelight, ultra HD"`
 
-**Drone shot rule:** If listing >$5M OR >10,000 sqft OR has aerial photos → use drone pull-back prompt for exterior.
+**Drone shot rule:** Listing >$5M OR >10,000 sqft OR has aerial photos → use drone pull-back prompt for exterior. This is a differentiator — lean into it.
+
+**Prompt rule:** Describe physical actions happening in the real world. Never describe editing/screen effects.
+- ✅ `"heavy oak door slowly swings open revealing the grand foyer"` — physical, real
+- ✅ `"steam rising from rain shower as camera pushes through glass"` — physical, real
+- ❌ `"fade to black"`, `"iris wipe"`, `"screen closes"` — these produce digital artifacts
 
 ---
 
 ## Text Overlay — Glassmorphic Pills
 
-⚠️ `ffmpeg drawtext` requires libfreetype. If not compiled in, use PIL method below instead.
-⚠️ NEVER pre-Veo. Veo corrupts text baked into source photos. Always composite POST-Veo.
+**Two hard rules:**
+1. ⚠️ **NEVER pre-Veo.** Baking text onto source photos causes Veo to corrupt/distort the text. Always composite POST-Veo.
+2. ⚠️ **Check if ffmpeg has libfreetype** before using drawtext. If not compiled in, it silently fails. Use the PIL method below — it's more reliable.
+
+**Check libfreetype:** `ffmpeg -filters 2>/dev/null | grep drawtext` — if no output, use PIL.
+
+**Linux font path:** `/usr/share/fonts/truetype/msttcorefonts/Times_New_Roman.ttf` (install with `sudo apt install ttf-mscorefonts-installer`)
+**macOS font path:** `/System/Library/Fonts/Times.ttc`
 
 ```python
 from PIL import Image, ImageDraw, ImageFont
+import os
 
-def make_overlay(address, price_line, brokerage, agent_name, agent_email, out_path):
+def make_overlay(address, price_line, brokerage, agent_name, agent_email, out_path, font_path=None):
+    # Auto-detect font path
+    if font_path is None:
+        candidates = [
+            '/System/Library/Fonts/Times.ttc',  # macOS
+            '/usr/share/fonts/truetype/msttcorefonts/Times_New_Roman.ttf',  # Linux
+            '/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf',  # Linux fallback
+        ]
+        font_path = next((p for p in candidates if os.path.exists(p)), None)
+        if not font_path:
+            raise RuntimeError("No serif font found. Install ttf-mscorefonts-installer or pass font_path explicitly.")
+
     W, H = 1920, 1080
     overlay = Image.new('RGBA', (W, H), (0,0,0,0))
     draw = ImageDraw.Draw(overlay)
-    # Use a Times New Roman variant available on your system
-    font_path = '/System/Library/Fonts/Times.ttc'  # macOS — adjust for Linux
     font_addr  = ImageFont.truetype(font_path, 32)
     font_price = ImageFont.truetype(font_path, 28)
     font_brok  = ImageFont.truetype(font_path, 22)
@@ -261,14 +387,14 @@ def make_overlay(address, price_line, brokerage, agent_name, agent_email, out_pa
         draw.rounded_rectangle([x, y, x+w, y+h], radius=r, fill=(10,10,10,185))
         draw.rounded_rectangle([x, y, x+w, y+h], radius=r, outline=(212,175,55,120), width=1)
 
-    # Pill 1: address top-left
+    # Pill 1: address — top-left
     bb = draw.textbbox((0,0), address, font=font_addr)
     tw, th = bb[2]-bb[0], bb[3]-bb[1]
     pw, ph = tw + pad_x*2, th + pad_y*2
     draw_pill(margin, margin, pw, ph)
     draw.text((margin+pad_x, margin+pad_y), address, font=font_addr, fill=(255,255,255,255))
 
-    # Pill 2: price + brokerage bottom-left
+    # Pill 2: price + brokerage — bottom-left
     pb = draw.textbbox((0,0), price_line, font=font_price)
     pw2, ph2 = pb[2]-pb[0], pb[3]-pb[1]
     bb2 = draw.textbbox((0,0), brokerage, font=font_brok)
@@ -282,7 +408,7 @@ def make_overlay(address, price_line, brokerage, agent_name, agent_email, out_pa
     draw.text((dot_x, bar_y+pad_y), '·', font=font_price, fill=(212,175,55,200))
     draw.text((dot_x+18, bar_y+pad_y+3), brokerage, font=font_brok, fill=(200,200,200,220))
 
-    # Pill 3: agent name + email bottom-right
+    # Pill 3: agent name + email — bottom-right
     nb = draw.textbbox((0,0), agent_name, font=font_agent)
     nw, nh = nb[2]-nb[0], nb[3]-nb[1]
     eb = draw.textbbox((0,0), agent_email, font=font_email)
@@ -299,48 +425,49 @@ def make_overlay(address, price_line, brokerage, agent_name, agent_email, out_pa
 ```
 
 Composite onto each clip:
+```bash
+ffmpeg -i clip_normalized.mp4 -i overlay.png \
+  -filter_complex "[0:v][1:v]overlay=0:0" \
+  -c:v libx264 -preset fast -crf 20 clip_overlaid.mp4
 ```
-ffmpeg -i clip_normalized.mp4 -i overlay.png -filter_complex "[0:v][1:v]overlay=0:0" -c:v libx264 -preset fast -crf 20 clip_overlaid.mp4
-```
+
+Generate one PNG per listing. Reuse for all 6 clips.
 
 ---
 
-## Black Bar Prevention
+## Black Bar Prevention — Zero Tolerance
 
-Always use this FFmpeg filter — never scale naively:
+Black bars (pillarbox or letterbox) are never acceptable. Always use:
 ```
 scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1
 ```
 
-Verify output: `ffprobe` must confirm `width=1920, height=1080`. Re-encode if not.
+Verify before posting: `ffprobe` must show `width=1920, height=1080`. Re-encode if not.
 
 ---
 
 ## ElevenLabs Voiceover
 
-- **Voice: Laura** — ID `FGY2WhTYpPnrIDTdsKH5`
-- Model: `eleven_v3`
-- Settings: `stability: 0.4`, `similarity_boost: 0.8`, `style: 0.3`, `use_speaker_boost: true`, `speed: 1.1`
-- Generate voiceover FIRST, check duration, write video concat to match audio length
-- **The video ends when the voiceover ends.** Never cut audio mid-sentence.
-- Script narration must match the visual on screen at that moment
-
----
-
-## Video Concat & Encode
+**Voice:** Laura — ID `FGY2WhTYpPnrIDTdsKH5`
+**Model:** `eleven_v3` (always use latest — check `/v1/models` if unsure)
+**Settings:** `stability: 0.4`, `similarity_boost: 0.8`, `style: 0.3`, `use_speaker_boost: true`, `speed: 1.1`
 
 ```bash
-# Concat 6 clips
-ffmpeg -f concat -safe 0 -i clips.txt -c copy concat_raw.mp4
-
-# Mix with voiceover
-ffmpeg -i concat_raw.mp4 -i voiceover.mp3 -c:v copy -c:a aac -b:a 192k -shortest master.mp4
-
-# Delivery copy (~8-12MB)
-ffmpeg -i master.mp4 -c:v libx264 -preset fast -crf 26 -c:a aac -b:a 128k delivery.mp4
+curl -s -X POST "https://api.elevenlabs.io/v1/text-to-speech/FGY2WhTYpPnrIDTdsKH5" \
+  -H "xi-api-key: YOUR_ELEVENLABS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "YOUR_SCRIPT",
+    "model_id": "eleven_v3",
+    "voice_settings": {"stability": 0.4, "similarity_boost": 0.8, "style": 0.3, "use_speaker_boost": true, "speed": 1.1}
+  }' --output voiceover.mp3
 ```
 
-**Upload delivery copy to Drive** (not master). Smaller = faster transcoding, plays inline everywhere.
+**Critical rules:**
+- Generate voiceover FIRST. Check its duration with `ffprobe`. Match video length to audio — not the other way around.
+- Script line 1 describes what's on screen in clip 1. Line 2 describes clip 2. Never say "kitchen" while showing the bedroom.
+- The video ends when the voiceover ends at a complete sentence. Never hard-cut mid-word.
+- If voiceover is too long — trim the script, not the audio.
 
 ---
 
@@ -352,35 +479,48 @@ from pathlib import Path
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 from google.oauth2.credentials import Credentials
+from google.auth.transport.requests import Request
 
-# Load your OAuth token file
-creds_data = json.loads(Path("YOUR_GOOGLE_DRIVE_TOKEN.json").read_text())
-creds = Credentials(
-    token=creds_data.get("access_token"),
-    refresh_token=creds_data.get("refresh_token"),
-    token_uri="https://oauth2.googleapis.com/token",
-    client_id=creds_data.get("client_id"),
-    client_secret=creds_data.get("client_secret"),
-)
-service = build("drive", "v3", credentials=creds)
+def upload_to_drive(video_path, token_path, filename):
+    creds_data = json.loads(Path(token_path).read_text())
+    creds = Credentials(
+        token=creds_data.get("access_token"),
+        refresh_token=creds_data.get("refresh_token"),
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=creds_data.get("client_id"),
+        client_secret=creds_data.get("client_secret"),
+    )
+    # Auto-refresh if expired
+    if creds.expired and creds.refresh_token:
+        creds.refresh(Request())
+        # Save refreshed token
+        creds_data["access_token"] = creds.token
+        Path(token_path).write_text(json.dumps(creds_data))
 
-file_metadata = {"name": "Reeltor_ADDRESS.mp4"}
-media = MediaFileUpload(str(video_path), mimetype="video/mp4", resumable=True)
-f = service.files().create(body=file_metadata, media_body=media, fields="id").execute()
-file_id = f["id"]
-
-# Make public
-service.permissions().create(fileId=file_id, body={"type": "anyone", "role": "reader"}).execute()
-drive_link = f"https://drive.google.com/file/d/{file_id}/view?usp=sharing"
+    service = build("drive", "v3", credentials=creds)
+    file_metadata = {"name": filename}
+    media = MediaFileUpload(str(video_path), mimetype="video/mp4", resumable=True)
+    f = service.files().create(body=file_metadata, media_body=media, fields="id").execute()
+    file_id = f["id"]
+    service.permissions().create(fileId=file_id, body={"type": "anyone", "role": "reader"}).execute()
+    return f"https://drive.google.com/file/d/{file_id}/view?usp=sharing"
 ```
 
-**If Drive upload fails for ANY reason:** STOP the run. Do NOT send emails without a working Drive link. Do NOT use alternative hosting. Fix auth, then resume.
+Upload delivery copy (CRF 26, ~8-12MB) — not the master. Smaller = faster transcoding, plays inline everywhere.
+
+**If upload fails → STOP ENTIRE RUN. No fallback hosting. Fix auth, then resume.**
 
 ---
 
 ## Outreach Email Template
 
-⚠️ Copy this template exactly. Every line is mandatory. Do NOT shorten or paraphrase.
+⚠️ **Copy this exactly. Every line is mandatory. Do not shorten, paraphrase, or remove any line.**
+
+Check before sending — your email MUST contain all of these:
+- `"watch it for free here:"`
+- `"No strings, no invoice, it's yours."`
+- `"just reply to this email and we'll get back to you"`
+- `"one reply and we'll delete everything we made and remove you from our list permanently"`
 
 **Subject:** `[FIRST NAME], I made an AI video of your [ADDRESS] listing`
 
@@ -388,104 +528,146 @@ drive_link = f"https://drive.google.com/file/d/{file_id}/view?usp=sharing"
 ```
 Hi [FIRST NAME],
 
-My name is [YOUR NAME] from [YOUR COMPANY]. We create high-quality AI-powered cinematic videos for real estate agents.
+My name is [YOUR_NAME] from [YOUR_COMPANY]. We create high-quality AI-powered cinematic videos for real estate agents.
 
 I made one for your listing at [ADDRESS] — watch it for free here:
 
-[GOOGLE DRIVE LINK]
+[GOOGLE_DRIVE_LINK]
 
 Post it on Instagram, send it to buyers, use it however you want. No strings, no invoice, it's yours.
 
 If you want more of these for your other listings, just send us the address, we build a cinematic walkthrough with your branding and deliver it within 24 hours. We can also do vertical cuts for Reels and TikTok.
 
-If you'd like to talk to us, you can book a quick call here: [YOUR CALENDLY LINK]
+If you'd like to talk to us, you can book a quick call here: [YOUR_CALENDLY_LINK]
 
 Or if you hate meetings — totally fine — just reply to this email and we'll get back to you.
 
 And if you never want to hear from us again, one reply and we'll delete everything we made and remove you from our list permanently.
 
-— [YOUR NAME]
-[YOUR WEBSITE]
+— [YOUR_NAME]
+[YOUR_WEBSITE]
 ```
 
 **Rules:**
-- Use agent's first name only
-- Drive link on its own line after "watch it for free here:"
-- No pricing in first email. Ever.
-- Opt-out line is mandatory
+- First name only — never full name
+- Drive link on its own line
+- No pricing mention in first email. Ever. Not even a hint.
+- Opt-out line is mandatory — it builds trust
+
+**AgentMail send:**
+```bash
+curl -s -X POST "https://api.agentmail.to/v0/inboxes/YOUR_AGENTMAIL_INBOX/messages/send" \
+  -H "Authorization: Bearer YOUR_AGENTMAIL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{\"to\": [\"AGENT_EMAIL\"], \"subject\": \"SUBJECT\", \"text\": \"BODY\"}"
+```
+
+Only count as a successful send if AgentMail returns a `message_id`. No message_id = not sent.
 
 ---
 
-## Opt-Out Handling — Mandatory
+## Opt-Out Handling — Mandatory, No Exceptions
 
-If any reply contains opt-out intent ("stop", "remove me", "unsubscribe", etc.):
+If any reply contains: "stop", "remove me", "don't contact me", "not interested", "unsubscribe":
 
-1. Add to `state/blocked_agents.json` (email + domain + reason + timestamp)
-2. Delete all listing files and Drive folder
-3. Reply: "Understood — you've been removed. We've deleted everything and won't reach out again."
-4. Check blocklist at the START of every run before sending anything
+1. Add to `state/blocked_agents.json`: `{email, domain, name, reason: "opt_out", timestamp}`
+2. Delete all files for that listing (photos, clips, overlay, voiceover, master, delivery)
+3. Delete Drive folder for that listing
+4. Reply from your AgentMail inbox: `"Understood — you've been removed. We've deleted everything and won't reach out again."`
+5. At the start of every run: check `state/blocked_agents.json`. Skip any listing where the agent email OR domain matches.
+
+A blocked agent stays blocked forever.
 
 ---
 
-## Video Quality Gates
+## Video Quality Gates — Never Ship Broken Output
 
-- ❌ No Ken Burns — only Veo-generated motion clips
-- ❌ No video without ElevenLabs voiceover
-- ❌ No black bars
-- ❌ No missing text overlay
-- ❌ No voiceover cutoff mid-sentence
-- ❌ No visual/narration mismatch (script must match what's on screen)
+Before posting or sending anything, verify:
 
-**Check each clip before concat:**
-- Motion check: `ffprobe` nb_frames — must be ≥60 for 5s at 24fps
-- Duration check: must be 5.0±0.1s
+- ❌ **No Ken Burns / static photos** — every clip must have real Veo-generated motion
+- ❌ **No voiceover cutoff** — audio must end at a complete sentence, not mid-word
+- ❌ **No visual/narration mismatch** — script line must describe what's actually on screen
+- ❌ **No black bars** — use the correct FFmpeg scale+crop filter
+- ❌ **No missing overlay** — address, price, brokerage, agent email must all be visible
+- ❌ **No silent video** — if ElevenLabs fails, halt the run, don't ship without voice
+
+**Per-clip checks before concat:**
+```bash
+# Check duration
+ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 clip_normalized.mp4
+# Must be 5.0±0.1s
+
+# Check motion (frame count)
+ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of default=noprint_wrappers=1 clip.mp4
+# Must be ≥60 (24fps × 5s). If <60, Veo returned near-static output — regenerate.
+
+# Check resolution
+ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of default=noprint_wrappers=1 clip_normalized.mp4
+# Must show 1920 / 1080
+```
 
 ---
 
 ## State Files
 
-- `state/seen_listings.json` — all listings ever discovered (dedup)
-- `state/sent_listings.json` — all confirmed sends (dedup)
-- `state/blocked_agents.json` — permanent opt-out list
-- `state/skipped_listings.json` — listings skipped with reason
-- `state/brokerage-email-patterns.json` — known email patterns by brokerage
-- `state/scrape-failures.json` — scraping failures log
+```
+state/
+├── seen_listings.json       # All listings ever discovered (dedup discovery)
+├── sent_listings.json       # All confirmed sends (dedup sends — init as {} if missing)
+├── blocked_agents.json      # Permanent opt-out list (email + domain)
+├── skipped_listings.json    # Listings skipped with reason + timestamp
+├── brokerage-email-patterns.json  # Known patterns by brokerage name
+└── scrape-failures.json     # Scraping/page-load failures log
+```
 
-**Before sending ANY email:** check `state/sent_listings.json` for the agent email. Prevents double-sends.
+**Before sending ANY email:** check `state/sent_listings.json` for the agent email. If already there, skip — prevents double-sends on retries.
 
 ---
 
-## Required Per-Run Artifacts
+## Per-Run Artifacts
 
 ```
-runs/<run_id>/
-├── run.json
-├── listings.json
-└── listings/<listing_id>/
-    ├── listing.json
-    ├── video_16x9_master.mp4
-    ├── video_16x9_delivery.mp4
-    ├── gdrive-link.txt
-    ├── email-draft.txt
-    └── send-result.json
+runs/<YYYYMMDD_HHMMSS>/
+├── run.json           # Status, counters, timestamps
+└── listings/
+    └── <listing_id>/
+        ├── listing.json
+        ├── photos/            # 6 hero photos, cropped
+        ├── clips/             # 6 Veo clips, normalized
+        ├── overlay.png
+        ├── voiceover.mp3
+        ├── video_master.mp4   # CRF 20 archive copy
+        ├── video_delivery.mp4 # CRF 26 uploaded to Drive
+        ├── gdrive-link.txt
+        ├── email-draft.txt
+        └── send-result.json
 ```
 
 ---
 
-## Configuration Placeholders
+## Notion Pipeline Tracker (optional but recommended)
 
-Replace these before running:
+Log every send to a Notion database with these properties:
+- `Listing` (title), `Agent Name`, `Agent Email`, `Address`, `Price`, `Video Link` (URL), `Email Sent` (checkbox), `Email Date`, `Status` (select), `Brokerage`, `City`, `Notes`
 
-| Placeholder | Description |
+Status values: `Video Ready` → `Email Sent` → `Reply Received` → `Closed Deal` / `No Response` / `Opted Out`
+
+---
+
+## Configuration Reference
+
+All placeholders to replace before running:
+
+| Placeholder | Where to get it |
 |---|---|
-| `YOUR_GOOGLE_DRIVE_TOKEN.json` | OAuth token file for Google Drive |
-| `YOUR_GCP_PROJECT_ID` | GCP project with Vertex AI / Veo access enabled |
-| `YOUR_AGENTMAIL_API_KEY` | AgentMail API key |
-| `YOUR_AGENTMAIL_INBOX` | Your AgentMail inbox address |
-| `YOUR_ELEVENLABS_API_KEY` | ElevenLabs API key |
-| `YOUR_NOTION_API_KEY` | Notion integration key |
-| `YOUR_NOTION_DATABASE_ID` | Notion database for pipeline tracking |
-| `YOUR_NAME` | Sender name in outreach emails |
-| `YOUR_COMPANY` | Company name in outreach emails |
-| `YOUR_WEBSITE` | Company website in email signature |
-| `YOUR_CALENDLY_LINK` | Booking link for agent calls |
+| `YOUR_GCP_PROJECT_ID` | GCP Console → project selector |
+| `YOUR_GOOGLE_DRIVE_TOKEN.json` | GCP OAuth flow (Drive API scope) |
+| `YOUR_AGENTMAIL_API_KEY` | agentmail.to → Settings → API Keys |
+| `YOUR_AGENTMAIL_INBOX` | agentmail.to → your inbox address |
+| `YOUR_ELEVENLABS_API_KEY` | elevenlabs.io → Profile → API Keys |
+| `YOUR_NOTION_API_KEY` | notion.so/my-integrations |
+| `YOUR_NOTION_DATABASE_ID` | URL of your Notion database |
+| `YOUR_NAME` | Your outreach sender name |
+| `YOUR_COMPANY` | Your company name |
+| `YOUR_WEBSITE` | Your company website |
+| `YOUR_CALENDLY_LINK` | Your booking page URL |
