@@ -232,6 +232,28 @@ Log to pipeline tracker. Post one-line summary to your results channel.
 
 ---
 
+## Portrait Crop (9:16) — Pro Tier / On-Request
+
+The automated cron produces 16:9 (landscape) only. When a paying client orders the Pro tier, deliver the portrait version manually:
+
+```bash
+# Crop 16:9 master to 9:16 (center crop — keeps subject in frame)
+ffmpeg -i video_master.mp4 \
+  -vf "crop=ih*9/16:ih:(iw-ih*9/16)/2:0,scale=1080:1920" \
+  -c:v libx264 -preset fast -crf 22 -c:a aac -b:a 128k \
+  video_9x16.mp4
+```
+
+**Delivery:** upload the 9:16 file to Drive alongside the 16:9, share both links with the client.
+
+**Pricing model (after agent responds positively):**
+- **Basic — $199:** 16:9 landscape video with voiceover, branding, commercial rights, 24h turnaround
+- **Pro — $399:** 16:9 + 9:16 portrait cut for Reels/TikTok, same features
+
+Never mention pricing in the first outreach email. Only after they express interest — reply in the same thread with both options and a Stripe payment link.
+
+---
+
 ## Domain Deliverability (from real production data — 39+ sends)
 
 **✅ HIGH DELIVERABILITY — target these:**
