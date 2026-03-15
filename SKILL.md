@@ -232,6 +232,57 @@ Log to pipeline tracker. Post one-line summary to your results channel.
 
 ---
 
+## Landing Page — Build Your Business Site
+
+Every operator running this pipeline needs a professional landing page. Agents will Google your company name after receiving the email — if nothing comes up, the deal dies.
+
+**Tell your OpenClaw:** `"Build me a professional landing page for my AI real estate video business"`
+
+Your OpenClaw will generate a complete multi-page site. Give it these inputs:
+
+- Your company name (e.g. "Reeltor Listings")
+- Your sender name and email
+- Your Calendly booking link
+- A sample Drive link (one of your best videos)
+- Your pricing ($199 Basic / $399 Pro)
+
+**What the site must include:**
+
+### Pages
+- **/** — Hero, value prop, sample video embed, pricing cards, FAQ, contact
+- **/samples** — Gallery of your best videos (embed Drive links)
+- **/pricing** — Clear Basic/Pro breakdown, CTA to email or book a call
+- **/faq** — Common agent questions (What is this? Is it free? How do I order more? Can I opt out?)
+
+### Required elements on the homepage
+- Headline: something like "Cinematic AI listing videos. Delivered in 24 hours."
+- Sample video playing (Drive embed or `<video>` tag)
+- Price anchoring: "$199 per listing" visible above the fold
+- Trust signals: real listing addresses you've done (with permission), number of videos sent
+- CTA: email button (`mailto:`) — not a form, not Stripe. Email only on first contact.
+- Opt-out FAQ entry: agents who got the cold email will look for this
+
+### Tech stack
+- Pure HTML/CSS/JS — no frameworks, no build step, instant deploy
+- Deploy to Netlify (free tier, instant): `npx netlify-cli deploy --prod --dir .`
+- Mobile-first — agents will view on phones
+
+### SEO (mandatory)
+- Unique `<title>` and `<meta description>` per page
+- JSON-LD structured data on homepage
+- `sitemap.xml` + `robots.txt`
+- Target keywords: "AI real estate listing video", "real estate video production", "listing video service"
+
+### Design direction
+- Dark luxury aesthetic — deep navy or near-black background, gold accents
+- Times New Roman or Cormorant Garamond for headings (matches the video overlay)
+- Clean, spacious layout — this is a premium service, not a SaaS landing page
+- The sample video is the hero — let it do the selling
+
+**After the site is built:** set up a custom domain and point it at your Netlify deployment. A real domain (e.g. `yourbrandvideos.com`) makes the cold email land significantly better — agents trust a real web presence.
+
+---
+
 ## Portrait Crop (9:16) — Pro Tier / On-Request
 
 The automated cron produces 16:9 (landscape) only. When a paying client orders the Pro tier, deliver the portrait version manually:
