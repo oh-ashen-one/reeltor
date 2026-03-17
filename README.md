@@ -62,14 +62,14 @@ Browse voices at [elevenlabs.io/voice-library](https://elevenlabs.io/voice-libra
 ## What the Email Looks Like
 
 ```
-Subject: Diana, I made an AI video of your 1115 La Altura Rd listing
+Subject: [FIRST_NAME], I made an AI video of your [ADDRESS] listing
 
-Hi Diana,
+Hi [FIRST_NAME],
 
-My name is Hassan from Reeltor Listings. We create high-quality AI-powered 
+My name is [YOUR_NAME] from [YOUR_COMPANY]. We create high-quality AI-powered 
 cinematic videos for real estate agents.
 
-I made one for your listing at 1115 La Altura Rd, Beverly Hills — watch it 
+I made one for your listing at [ADDRESS], [CITY] — watch it 
 for free here:
 
 https://drive.google.com/file/d/[file_id]/view
