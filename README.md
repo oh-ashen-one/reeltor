@@ -46,6 +46,19 @@ When you load this skill, your OpenClaw will walk you through each requirement a
 
 Full configuration details, pipeline stages, prompt templates, overlay code, and cost guardrails are in `SKILL.md`.
 
+## Voiceover Voice
+
+The default voice is **Laura** (ElevenLabs voice ID: `FGY2WhTYpPnrIDTdsKH5`) — warm, confident, works well for luxury real estate.
+
+To use a different voice, replace the voice ID in `config.json`:
+```json
+{
+  "elevenlabs_voice_id": "YOUR_VOICE_ID_HERE"
+}
+```
+
+Browse voices at [elevenlabs.io/voice-library](https://elevenlabs.io/voice-library). For real estate, look for voices tagged: professional, warm, confident. Avoid anything breathy or overly casual — agents are businesspeople.
+
 ## What the Email Looks Like
 
 ```
