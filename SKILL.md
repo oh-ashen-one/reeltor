@@ -23,6 +23,7 @@ Say exactly this when the skill loads for the first time (no config files presen
 >
 > **Required:**
 > 1. **GCP Project ID** — with Vertex AI API enabled and Veo access. Get it at console.cloud.google.com
+> ⚠️ **Veo requires separate access approval** — enabling the Vertex AI API alone is not enough. Request access at: cloud.google.com/vertex-ai/generative-ai/docs/video/overview — approval typically takes 1–3 business days.
 > 2. **Google Drive OAuth token** — a JSON file with access_token, refresh_token, client_id, client_secret. Run the OAuth flow at console.cloud.google.com → APIs & Services → Credentials
 > 3. **AgentMail API key + inbox address** — sign up at agentmail.to, create an inbox, grab the API key
 > 4. **ElevenLabs API key** — sign up at elevenlabs.io, get key from Profile → API Keys
@@ -81,7 +82,7 @@ Veo is billed per second of video generated. One wrong config parameter = thousa
 
 ## ✅ Gold Standard Output — Reference
 
-**Confirmed excellent run (Hinsdale IL, $4,995,000, 5bd/6ba, 15,000 sqft):**
+**Example of an excellent run (luxury estate, $5M+, 5bd/6ba, 15,000 sqft):**
 - Veo model: `veo-3.1-fast-generate-preview` ← always start here
 - Photo order: exterior → dining → living_room → kitchen → bedroom → bathroom
 - Overlay: glassmorphic pills (see Text Overlay section)
@@ -305,7 +306,7 @@ Never mention pricing in the first outreach email. Only after they express inter
 
 ---
 
-## Domain Deliverability (from real production data — 39+ sends)
+## Domain Deliverability (from confirmed production data)
 
 **✅ HIGH DELIVERABILITY — target these:**
 - `@compass.com` — best target, modern brokerage, no filtering
@@ -694,7 +695,7 @@ state/
 ├── brokerage-email-patterns.json  # Known patterns by brokerage name
 └── scrape-failures.json
 
-> ℹ️ **Subscriber note:** `brokerage-email-patterns.json` is not included in the repo — it builds up over time as you discover working email formats. On first run, the pipeline creates an empty file. Seed it with patterns you confirm manually. Known examples to get you started:
+> ℹ️ **`brokerage-email-patterns.json` is included in the repo** and pre-seeded with confirmed patterns for major brokerages. The pipeline reads it automatically before every email lookup. Add new patterns as you discover them — the file grows over time.
 > - Sotheby's: `firstname.lastname@sothebysrealty.com`
 > - Compass: `firstname.lastname@compass.com` or `flastname@compass.com`
 > - eXp Realty: `firstname.lastname@exprealty.com`
