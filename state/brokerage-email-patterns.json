@@ -39,7 +39,7 @@
       "brokerage": "LandVest, Inc.",
       "pattern": "flastname",
       "format": "{first_initial}{last_name}@landvest.com",
-      "example": "slitchfield@landvest.com",
+      "example": "jdoe@landvest.com",
       "confirmed": true,
       "deliverability": "high"
     },
