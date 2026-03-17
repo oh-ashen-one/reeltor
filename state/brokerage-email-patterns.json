@@ -6,7 +6,7 @@
       "brokerage": "Sotheby's International Realty",
       "pattern": "firstname.lastname",
       "format": "{first_name}.{last_name}@sothebysrealty.com",
-      "example": "heidi.steele@sothebysrealty.com",
+      "example": "jane.smith@sothebysrealty.com",
       "confirmed": true,
       "deliverability": "high"
     },
@@ -14,16 +14,16 @@
       "brokerage": "eXp Realty",
       "pattern": "firstname.lastname",
       "format": "{first_name}.{last_name}@exprealty.com",
-      "example": "david.leach@exprealty.com",
+      "example": "john.doe@exprealty.com",
       "confirmed": true,
       "deliverability": "high",
-      "notes": "Confirmed via RocketReach (97.2%). Forwards to agent's personal email."
+      "notes": "Confirmed via RocketReach. Forwards to agent's personal email."
     },
     "serhant.com": {
       "brokerage": "Serhant",
       "pattern": "flastname",
       "format": "{first_initial}{last_name}@serhant.com",
-      "example": "jmarinak@serhant.com",
+      "example": "jsmith@serhant.com",
       "confirmed": true,
       "deliverability": "high"
     },
@@ -31,7 +31,7 @@
       "brokerage": "Carolwood Estates",
       "pattern": "flastname",
       "format": "{first_initial}{last_name}@carolwoodre.com",
-      "example": "jdadon@carolwoodre.com",
+      "example": "jdoe@carolwoodre.com",
       "confirmed": true,
       "deliverability": "high"
     },
@@ -47,7 +47,7 @@
       "brokerage": "Coldwell Banker Realty (Texas)",
       "pattern": "firstname.lastname",
       "format": "{first_name}.{last_name}@cbunited.com",
-      "example": "carol.wolfe@cbunited.com",
+      "example": "jane.doe@cbunited.com",
       "confirmed": true,
       "deliverability": "high",
       "notes": "Texas/Houston offices use @cbunited.com, not @cbrealty.com"
@@ -56,7 +56,7 @@
       "brokerage": "Coldwell Banker Realty (Florida/Southeast)",
       "pattern": "firstname.lastname",
       "format": "{first_name}.{last_name}@cbrealty.com",
-      "example": "valerie.harvey@cbrealty.com",
+      "example": "jane.doe@cbrealty.com",
       "confirmed": true,
       "deliverability": "unknown",
       "notes": "Florida/Southeast offices. Deliverability unconfirmed — test before scaling."
@@ -65,7 +65,7 @@
       "brokerage": "Douglas Elliman Real Estate",
       "pattern": "firstname.lastname",
       "format": "{first_name}.{last_name}@elliman.com",
-      "example": "jack.chiu@elliman.com",
+      "example": "john.doe@elliman.com",
       "confirmed": true,
       "deliverability": "blocked",
       "notes": "⛔ CONFIRMED BOUNCE. Do not send to this domain. Skip any listing where brokerage is Douglas Elliman."
