@@ -29,12 +29,22 @@ No approval gate. No manual steps. One listing per day by default.
 
 ## What You'll Need
 
-- **GCP project** with Vertex AI API enabled and Veo access
+- **GCP project** with Vertex AI API enabled and Veo access *(Veo requires separate access approval — request at cloud.google.com/vertex-ai/generative-ai/docs/video/overview)*
 - **Google Drive OAuth token** (for hosting videos)
 - **AgentMail account + inbox** (agentmail.to — for email delivery)
 - **ElevenLabs API key** (for voiceover)
 - **Notion database** (optional — for pipeline tracking)
 - **Your outreach identity** — name, company, website, Calendly link
+
+**System dependencies (install once):**
+```bash
+# FFmpeg
+brew install ffmpeg        # Mac
+sudo apt install ffmpeg    # Linux
+
+# Python packages
+pip3 install Pillow google-auth google-api-python-client
+```
 
 When you load this skill, your OpenClaw will walk you through each requirement and won't proceed until everything is confirmed. No guessing what's missing.
 
