@@ -521,6 +521,8 @@ Verify before posting: `ffprobe` must show `width=1920, height=1080`. Re-encode 
 
 ## ElevenLabs Voiceover
 
+> ℹ️ **Subscriber note:** The voice is fixed to Laura (`FGY2WhTYpPnrIDTdsKH5`). All subscribers share this voice. To change it, swap the voice ID in `config.json` with any ElevenLabs voice ID from your own account. Browse voices at elevenlabs.io/voices.
+
 **Voice:** Laura — ID `FGY2WhTYpPnrIDTdsKH5`
 **Model:** `eleven_v3` (always use latest — check `/v1/models` if unsure)
 **Settings:** `stability: 0.4`, `similarity_boost: 0.8`, `style: 0.3`, `use_speaker_boost: true`, `speed: 1.1`
@@ -690,7 +692,14 @@ state/
 ├── blocked_agents.json      # Permanent opt-out list (email + domain)
 ├── skipped_listings.json    # Listings skipped with reason + timestamp
 ├── brokerage-email-patterns.json  # Known patterns by brokerage name
-└── scrape-failures.json     # Scraping/page-load failures log
+└── scrape-failures.json
+
+> ℹ️ **Subscriber note:** `brokerage-email-patterns.json` is not included in the repo — it builds up over time as you discover working email formats. On first run, the pipeline creates an empty file. Seed it with patterns you confirm manually. Known examples to get you started:
+> - Sotheby's: `firstname.lastname@sothebysrealty.com`
+> - Compass: `firstname.lastname@compass.com` or `flastname@compass.com`
+> - eXp Realty: `firstname.lastname@exprealty.com`
+> - Serhant: `firstname.lastname@serhant.com`
+     # Scraping/page-load failures log
 ```
 
 **Before sending ANY email:** check `state/sent_listings.json` for the agent email. If already there, skip — prevents double-sends on retries.
