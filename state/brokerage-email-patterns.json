@@ -1,0 +1,99 @@
+{
+  "_note": "Brokerage email pattern database. Check this file before any email lookup — if the domain is here with confirmed=true, construct the email directly without any search calls. Update this file after every new confirmed email find.",
+  "_last_updated": "2026-03-17",
+  "patterns": {
+    "sothebysrealty.com": {
+      "brokerage": "Sotheby's International Realty",
+      "pattern": "firstname.lastname",
+      "format": "{first_name}.{last_name}@sothebysrealty.com",
+      "example": "heidi.steele@sothebysrealty.com",
+      "confirmed": true,
+      "deliverability": "high"
+    },
+    "exprealty.com": {
+      "brokerage": "eXp Realty",
+      "pattern": "firstname.lastname",
+      "format": "{first_name}.{last_name}@exprealty.com",
+      "example": "david.leach@exprealty.com",
+      "confirmed": true,
+      "deliverability": "high",
+      "notes": "Confirmed via RocketReach (97.2%). Forwards to agent's personal email."
+    },
+    "serhant.com": {
+      "brokerage": "Serhant",
+      "pattern": "flastname",
+      "format": "{first_initial}{last_name}@serhant.com",
+      "example": "jmarinak@serhant.com",
+      "confirmed": true,
+      "deliverability": "high"
+    },
+    "carolwoodre.com": {
+      "brokerage": "Carolwood Estates",
+      "pattern": "flastname",
+      "format": "{first_initial}{last_name}@carolwoodre.com",
+      "example": "jdadon@carolwoodre.com",
+      "confirmed": true,
+      "deliverability": "high"
+    },
+    "landvest.com": {
+      "brokerage": "LandVest, Inc.",
+      "pattern": "flastname",
+      "format": "{first_initial}{last_name}@landvest.com",
+      "example": "slitchfield@landvest.com",
+      "confirmed": true,
+      "deliverability": "high"
+    },
+    "cbunited.com": {
+      "brokerage": "Coldwell Banker Realty (Texas)",
+      "pattern": "firstname.lastname",
+      "format": "{first_name}.{last_name}@cbunited.com",
+      "example": "carol.wolfe@cbunited.com",
+      "confirmed": true,
+      "deliverability": "high",
+      "notes": "Texas/Houston offices use @cbunited.com, not @cbrealty.com"
+    },
+    "cbrealty.com": {
+      "brokerage": "Coldwell Banker Realty (Florida/Southeast)",
+      "pattern": "firstname.lastname",
+      "format": "{first_name}.{last_name}@cbrealty.com",
+      "example": "valerie.harvey@cbrealty.com",
+      "confirmed": true,
+      "deliverability": "unknown",
+      "notes": "Florida/Southeast offices. Deliverability unconfirmed — test before scaling."
+    },
+    "elliman.com": {
+      "brokerage": "Douglas Elliman Real Estate",
+      "pattern": "firstname.lastname",
+      "format": "{first_name}.{last_name}@elliman.com",
+      "example": "jack.chiu@elliman.com",
+      "confirmed": true,
+      "deliverability": "blocked",
+      "notes": "⛔ CONFIRMED BOUNCE. Do not send to this domain. Skip any listing where brokerage is Douglas Elliman."
+    },
+    "atproperties.com": {
+      "brokerage": "@properties",
+      "pattern": "unknown",
+      "format": null,
+      "confirmed": false,
+      "deliverability": "blocked",
+      "notes": "⛔ CONFIRMED BOUNCE. Skip."
+    },
+    "savills.com": {
+      "brokerage": "Savills",
+      "pattern": "firstname.lastname",
+      "format": "{first_name}.{last_name}@savills.com",
+      "confirmed": false,
+      "deliverability": "blocked",
+      "notes": "⛔ CONFIRMED BOUNCE. Skip."
+    }
+  },
+  "lookup_order": [
+    "1. Check this file — if domain is here and confirmed=true + deliverability != blocked, construct email directly",
+    "2. If deliverability=blocked, skip this listing entirely, pick a new one",
+    "3. If not in this file: scan listing page DOM for email",
+    "4. web_search('[agent name] [brokerage] email')",
+    "5. web_fetch brokerage agent directory",
+    "6. If still not found after all 4 steps: log to skipped_listings.json with reason 'email_not_found', pick next listing",
+    "After finding any new confirmed email: add or update this file with the domain pattern"
+  ]
+}
