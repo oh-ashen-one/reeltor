@@ -104,7 +104,27 @@ Veo is billed per second of video generated. One wrong config parameter = thousa
 - **Cron:** `0 10 * * *` (your timezone)
 - **Listings per run:** 1
 - **Emails per run:** 1 confirmed delivery
+- **Cron timeout:** 60 minutes (`timeoutSeconds: 3600`) — Veo alone takes up to 30 min (6 clips × 2-5 min each waiting on Google's generation queue). Never set this below 3600 or the pipeline will time out mid-generation and produce nothing.
 - Scale to 3 listings/run ONLY after: (1) verifying costs on your first week, (2) GCP billing looks correct
+
+## Failure Alerting — REQUIRED
+
+If the 10 AM cron fires but no confirmed email appears in `state/sent_listings.json` by 11 AM, something failed silently. Add a watchdog cron to catch this:
+
+```
+Schedule: 0 11 * * * (your timezone)
+```
+
+Watchdog payload:
+```
+Check today's date. Read state/sent_listings.json — if no entry exists with today's date, the pipeline didn't produce a send.
+Also check the last Reeltor cron run: if lastRunStatus is "error" OR lastDurationMs < 300000 (ran less than 5 min — stalled early), it definitely failed.
+If either condition is true: post to your results channel:
+"⚠️ Reeltor pipeline failed today — no confirmed send. Check cron logs and re-run manually."
+If everything looks fine, post nothing.
+```
+
+This ensures you always know when a day is missed.
 
 ---
 
