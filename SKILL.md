@@ -1,13 +1,13 @@
 ---
 name: reeltor
-description: Build and operate an automated real estate listing video outreach pipeline. Finds active listings from Zillow (US), Bayut (UAE), Rightmove (UK), Realtor.ca (Canada), and Domain (Australia), generates cinematic AI videos using Google Veo 3.1 Fast, uploads to Google Drive, and sends cold outreach emails to listing agents via AgentMail. Runs once daily via cron. Use when building or running an automated real estate video outreach operation.
+description: Build and operate an automated real estate listing video outreach pipeline. Finds active listings from Zillow (US), Bayut (UAE), Rightmove (UK), Realtor.ca (Canada), and Domain (Australia), generates cinematic AI videos using Google Veo 2, uploads to Google Drive, and sends cold outreach emails to listing agents via AgentMail. Runs once daily via cron. Use when building or running an automated real estate video outreach operation.
 ---
 
 # Reeltor — AI Real Estate Listing Video Outreach
 
 Automated pipeline: find a listing → generate a cinematic Veo video → upload to Drive → email the agent.
 
-**Stack:** Google Veo 3.1 Fast (video gen) · ElevenLabs (voiceover) · AgentMail (email delivery) · Google Drive (hosting) · Notion (pipeline tracking)
+**Stack:** Google Veo 2 (video gen) · ElevenLabs (voiceover) · AgentMail (email delivery) · Google Drive (hosting) · Notion (pipeline tracking)
 
 **Cost per video: ~$5.00** (Veo $4.50 + ElevenLabs $0.30 + tokens $0.20)
 
@@ -67,7 +67,7 @@ Veo is billed per second of video generated. One wrong config parameter = thousa
 
 | Parameter | Correct | Wrong | Why |
 |---|---|---|---|
-| Veo model | `veo-3.1-fast-generate-preview` | `veo-3.1-generate-preview` (standard) | Standard costs 2.7× more, same quality |
+| Veo model | `veo-2.0-generate-001` | `veo-3.1-fast-generate-preview` | Veo 2 costs 50% less, same quality for real estate b-roll |
 | durationSeconds | `5` | `8` | Clips trim to 5s anyway — 8s is 37% pure waste |
 | Runs per day | `1` | `2` | 2× cost, 2× quota burn |
 | Listings per run | `1` | `3` | 3× cost immediately |
@@ -83,7 +83,7 @@ Veo is billed per second of video generated. One wrong config parameter = thousa
 ## ✅ Gold Standard Output — Reference
 
 **Example of an excellent run (luxury estate, $5M+, 5bd/6ba, 15,000 sqft):**
-- Veo model: `veo-3.1-fast-generate-preview` ← always start here
+- Veo model: `veo-2.0-generate-001` ← always use this
 - Photo order: exterior → dining → living_room → kitchen → bedroom → bathroom
 - Overlay: glassmorphic pills (see Text Overlay section)
 - Voice: Laura (`FGY2WhTYpPnrIDTdsKH5`), `eleven_v3`, 1.1x speed
@@ -202,7 +202,7 @@ Zillow mixes active and off-market listings. Validate cheaply before spending Ve
 Only after email is confirmed. See Photo Selection section.
 
 ### Stage 4: Generate Veo clips
-See Veo Generation section. 6 clips, `veo-3.1-fast-generate-preview`, 5s each.
+See Veo Generation section. 6 clips, `veo-2.0-generate-001`, 5s each.
 
 ### Stage 5: Normalize clips
 ```bash
@@ -401,19 +401,18 @@ Skipping this causes Veo to pillarbox (black bars on sides). Always crop first.
 
 ## Veo Generation
 
-**Always start with `veo-3.1-fast-generate-preview`.** This is the correct model — same quality as standard at real estate scale, 60% cheaper.
+**Always use `veo-2.0-generate-001`.** This is the correct model — same quality as Veo 3 at real estate b-roll scale, 50% cheaper. Do NOT use Veo 3 models.
 
 **Cascade (only fall through on 429 quota errors):**
-1. `veo-3.1-fast-generate-preview` — $0.15/s ← **START HERE**
-2. `veo-3.0-generate-001` — $0.35/s
-3. `veo-3.0-fast-generate-001` — $0.15/s
-4. `veo-2.0-generate-001` — $0.10/s
+1. `veo-2.0-generate-001` — $0.20/s ← **ONLY MODEL TO USE**
+   - If 429 quota error → HALT and alert owner. Do NOT cascade to Veo 3 (costs more).
+   - ⚠️ NO AUDIO: Never pass `generate_audio: true`. Veo audio is billed separately and expensive. We use ElevenLabs for all voiceover — Veo audio is wasted spend.
 5. **HALT** if all exhausted — alert user, wait for midnight PT quota reset. Do NOT fall back to Ken Burns or static photos.
 
 **Parameters:**
 ```json
 {
-  "model": "veo-3.1-fast-generate-preview",
+  "model": "veo-2.0-generate-001",
   "aspectRatio": "16:9",
   "durationSeconds": 5,
   "sampleCount": 1
