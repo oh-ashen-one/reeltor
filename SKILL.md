@@ -370,6 +370,12 @@ https://photos.zillowstatic.com/fp/{hash}-uncropped_scaled_within_1920_1080.jpg
 ```
 Always include `Referer: https://www.zillow.com/` header — without it you get 403.
 
+**⚠️ THUMBNAIL REJECTION RULE — MANDATORY:**
+- Never use thumbnail-size images. If a URL contains `cc_ft_192`, `cc_ft_384`, or any size indicator ≤384px — skip that photo entirely and find a full-res replacement.
+- The correct URL always contains `uncropped_scaled_within_1920_1080` or similar large-size suffix.
+- If you cannot get at least 4 full-resolution photos (≥1280px wide) for a listing → ABORT this listing and pick a different one. Do not generate a video with thumbnail-quality source images — the output will look like different houses stitched together.
+- Verify each downloaded photo: `ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 photo.jpg` — width must be ≥1280. Reject anything smaller.
+
 **Extract hashes from DOM:**
 ```js
 [...new Set(Array.from(document.querySelectorAll('img[src*="zillowstatic"][src*="fp/"]'))
